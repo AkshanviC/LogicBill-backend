@@ -13,14 +13,6 @@ const Trailers = sequelize.define(
       type: DataTypes.TEXT,
       field: "regNo",
     },
-    transportFirmId: {
-      type: DataTypes.STRING,
-      field: "transportFirmId",
-      references: {
-        model: "transportfirm",
-        key: "id",
-      },
-    },
   },
   {
     tableName: "trailers",

@@ -3,7 +3,7 @@ import expess from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
 import sequelize from "./utils/db.js";
-
+import "./associations/associations.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 import trailerRoutes from "./routes/trailerRoutes.js";
 import driverRoutes from "./routes/driverRoutes.js";

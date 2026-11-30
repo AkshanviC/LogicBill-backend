@@ -1,6 +1,7 @@
 import sequelize from "../utils/db.js";
 import Trailers from "../models/trailers.js";
 import TrailerTransportFirms from "../models/trailerTransportFirm.js";
+import { Op } from "sequelize";
 
 const firmInclude = {
   model: TrailerTransportFirms,
@@ -25,12 +26,36 @@ const toTrailerResponse = (trailer) => {
  * @param {Object} options - { page, limit }
  * @returns {Object} - { data, total, page, limit, totalPages }
  */
-export const fetchAllTrailers = async ({ page = 1, limit = 10 }) => {
+export const fetchAllTrailers = async ({
+  page = 1,
+  limit = 10,
+  search = "",
+  transportFirmId,
+}) => {
   const offset = (page - 1) * limit;
+  const where = {};
+
+  if (search) {
+    const escaped = search.replace(/[\\%_]/g, "\\$&");
+    where.regNo = { [Op.like]: `%${escaped}%` };
+  }
+
+  if (transportFirmId) {
+    const links = await TrailerTransportFirms.findAll({
+      where: { transportFirmId },
+      attributes: ["trailerId"],
+      raw: true,
+    });
+    if (links.length === 0) {
+      return { data: [], total: 0, page, limit, totalPages: 0 };
+    }
+    where.id = { [Op.in]: links.map((l) => l.trailerId) };
+  }
 
   const { count, rows } = await Trailers.findAndCountAll({
+    where,
     include: [firmInclude],
-    distinct: true, // count trailers, not joined rows
+    distinct: true,
     limit,
     offset,
     order: [["createdAt", "DESC"]],

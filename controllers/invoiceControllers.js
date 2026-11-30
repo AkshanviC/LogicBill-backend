@@ -4,7 +4,6 @@ import {
   createNewInvoice,
   updateInvoiceById,
   deleteInvoiceById,
-  createNewInvoiceHeader,
   createNewInvoiceRows,
   generateInvoicePDF,
 } from "../services/invoiceServices.js";
@@ -14,10 +13,9 @@ import {
 } from "../services/invoiceGeneration.js";
 import sequelize from "../utils/db.js";
 import { createBill } from "../services/billsServices.js";
-// import path from "path";
-// import fs from "fs";
-// const __dirname = import.meta.dirname;
-// const __filename = import.meta.filename;
+
+// Clients that use the PRABHA tax-invoice template
+const PRABHA_CLIENT_IDS = [6, 7];
 
 /**
  * GET /invoices
@@ -35,7 +33,6 @@ export const getInvoices = async (req, res) => {
       to,
       addressId,
     } = req.query;
-    // console.log(driverId, trailerId, clientId);
     const pageNum = parseInt(page);
     const limitNum = parseInt(limit);
 
@@ -94,24 +91,83 @@ export const getInvoiceById = async (req, res) => {
 
 /**
  * POST /invoices
- * Create a new invoice
+ * Create a new invoice (with its rows) in a single transaction
  */
+// export const createInvoice = async (req, res) => {
+//   // ── 1. Validate BEFORE opening a transaction ─────────────────────────────
+//   const { invoices, invoiceRows } = req.body ?? {};
+
+//   if (!invoices || typeof invoices !== "object") {
+//     return res.status(400).json({ message: "invoices is required" });
+//   }
+//   if (!Array.isArray(invoiceRows)) {
+//     return res.status(400).json({ message: "invoiceRows must be an array" });
+//   }
+//   if (!invoices.createdBy || isNaN(parseInt(invoices.createdBy))) {
+//     return res
+//       .status(400)
+//       .json({ message: "createdBy must be a valid user ID" });
+//   }
+//   if (!invoices.templateId || isNaN(parseInt(invoices.templateId))) {
+//     return res
+//       .status(400)
+//       .json({ message: "templateId must be a valid template ID" });
+//   }
+
+//   let formattedDate;
+//   if (!invoices.date) {
+//     formattedDate = new Date().toISOString().split("T")[0]; // default: today (YYYY-MM-DD)
+//   } else {
+//     if (!/^\d{2}-\d{2}-\d{4}$/.test(invoices.date)) {
+//       return res
+//         .status(400)
+//         .json({ message: "date must be in DD-MM-YYYY format" });
+//     }
+//     const [day, month, year] = invoices.date.split("-");
+//     formattedDate = `${year}-${month}-${day}`;
+//   }
+
+//   // ── 2. Create invoice + rows atomically ──────────────────────────────────
+//   let t;
+//   try {
+//     t = await sequelize.transaction();
+
+//     const invoice = await createNewInvoice(
+//       { ...invoices, date: formattedDate },
+//       { transaction: t },
+//     );
+
+//     const rowInput = invoiceRows.map(({ id, ...data }) => ({
+//       ...data,
+//       invoiceId: invoice.id,
+//     }));
+
+//     await createNewInvoiceRows(rowInput, { transaction: t });
+
+//     await t.commit();
+//     return res.status(201).json(invoice);
+//   } catch (error) {
+//     if (t) {
+//       try {
+//         await t.rollback();
+//       } catch (rollbackError) {
+//         console.error("createInvoice rollback error:", rollbackError);
+//       }
+//     }
+//     console.error("createInvoice error:", error);
+//     return res.status(500).json({ message: "Internal server error" });
+//   }
+// };
+
 export const createInvoice = async (req, res) => {
   try {
-    // console.log(req.data, req.body);
-    const t = await sequelize.transaction();
     const { invoices, invoiceRows } = req.body;
-    let formattedDate = null;
-    if (!invoices.date) {
-      formattedDate = new Date().toISOString().split("T")[0]; // Default to current date in YYYY-MM-DD format
-    } else {
-      const [day, month, year] = invoices.date.split("-");
-      formattedDate = `${year}-${month}-${day}`;
+
+    if (!invoices || !Array.isArray(invoiceRows) || invoiceRows.length === 0) {
+      return res
+        .status(400)
+        .json({ message: "invoices and invoiceRows are required" });
     }
-    // Required field validation
-    // if (!templateDetails) {
-    //   return res.status(400).json({ message: "templateDetails is required" });
-    // }
     if (!invoices.createdBy || isNaN(parseInt(invoices.createdBy))) {
       return res
         .status(400)
@@ -123,46 +179,33 @@ export const createInvoice = async (req, res) => {
         .json({ message: "templateId must be a valid template ID" });
     }
 
-    const invoice = await createNewInvoice(
-      { ...invoices, date: formattedDate },
-      { transaction: t },
-    );
-    // console.log(invoice.id, "invoiceid");
-    if (invoice.id) {
-      // console.log(invoiceHeaders);
-      // const [day, month, year] = invoiceHeaders.date.split("-");
-      // const formattedDate = `${year}-${month}-${day}`;
-      // // console.log(formattedDate);
-      // let headerInput = {
-      //   ...invoiceHeaders,
-      //   invoiceId: invoice.id,
-      //   date: formattedDate,
-      // };
-
-      let rowInput = invoiceRows.map(({ id, ...data }) => {
-        return { ...data, invoiceId: invoice.id };
-      });
-      // console.log("invoice.id:", invoice.id, typeof invoice.id);
-      // console.log("rowInput:", JSON.stringify(rowInput));
-      // const date = new Date(invoiceHeaders.date);
-      // console.log(date, "date");
-      // console.log(rowInput);
-      // const invoiceHeader = await createNewInvoiceHeader(headerInput, {
-      //   transaction: t,
-      // });
-      const invoiceRow = await createNewInvoiceRows(rowInput, {
-        transaction: t,
-      });
-      await t.commit();
-      console.log(invoiceRow.id, rowInput);
+    let formattedDate;
+    if (!invoices.date) {
+      formattedDate = new Date().toISOString().split("T")[0];
+    } else {
+      const [day, month, year] = invoices.date.split("-");
+      formattedDate = `${year}-${month}-${day}`;
     }
+
+    const invoice = await sequelize.transaction(async (t) => {
+      const created = await createNewInvoice(
+        { ...invoices, date: formattedDate },
+        { transaction: t },
+      );
+      const rowInput = invoiceRows.map(({ id, ...data }) => ({
+        ...data,
+        invoiceId: created.id,
+      }));
+      await createNewInvoiceRows(rowInput, { transaction: t });
+      return created;
+    });
+
     return res.status(201).json(invoice);
   } catch (error) {
     console.error("createInvoice error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-
 /**
  * PUT /invoices/:id
  * Update an existing invoice by ID
@@ -269,36 +312,19 @@ export const deleteInvoice = async (req, res) => {
 
 export const generateInvoiceController = async (req, res) => {
   try {
-    // console.log("generateInvoice called with id:", req.params.id);
     const { id } = req.params;
-    const { clientId } = req.body;
     if (!id || isNaN(parseInt(id))) {
       return res.status(400).json({ message: "Invalid invoice ID" });
     }
-    // console.log(req.body, "req.body");
-    const response = await createBill([parseInt(id)], req.body.createdBy);
-    // console.log("Bill created with ID:", response.id);
-    // const pdfDir = path.join(__dirname, "pdf");
-    // if (!fs.existsSync(pdfDir)) {
-    //   fs.mkdirSync(pdfDir, { recursive: true });
-    // }
 
-    // const filePath = path.join(pdfDir, "Invoice.pdf");
-    // const invoice = await generateInvoicePDF(
-    //   parseInt(id),
-    //   path.join(__dirname, "Invoice.pdf"),
-    // );
+    // req.body.clientId may arrive as a string ("6"), so compare as a number
+    const clientId = Number(req.body.clientId);
 
-    // if (!invoice) {
-    //   return res.status(404).json({ message: "Invoice not found" });
-    // }
-    // // const filePath = path.join(__dirname, "Invoice.pdf");
-    // res.contentType("application/pdf");
-    // res.sendFile(filePath);
-    // No outputPath passed — returns a Buffer
+    // Reuses the invoice's existing bill if it already has one
+    await createBill([parseInt(id)], req.body.createdBy);
+
     let pdfBuffer;
-    if (clientId === 6 || clientId === 7) {
-      console.log(id, "id");
+    if (PRABHA_CLIENT_IDS.includes(clientId)) {
       pdfBuffer = await generatePrabhaInvoicePDF(parseInt(id));
     } else {
       pdfBuffer = await generateInvoicePDF(parseInt(id));
@@ -311,6 +337,9 @@ export const generateInvoiceController = async (req, res) => {
     res.contentType("application/pdf");
     res.send(pdfBuffer);
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
     console.error("generateInvoice error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
@@ -318,18 +347,11 @@ export const generateInvoiceController = async (req, res) => {
 
 export const generateInvoiceList = async (req, res) => {
   try {
-    // console.log("generateInvoiceList called with invoiceIds:", req.body);
     const { invoiceIds } = req.body;
-    const response = await createBill(invoiceIds, req.body.createdBy);
-    // console.log("Bill created with ID:", response.id);
-    // if (
-    //   !Array.isArray(invoiceIds) ||
-    //   invoiceIds.some((id) => isNaN(parseInt(id)))
-    // ) {
-    //   return res
-    //     .status(400)
-    //     .json({ message: "invoiceIds must be an array of valid invoice IDs" });
-    // }
+
+    // Reuses the bill if these exact invoices are already billed together
+    await createBill(invoiceIds, req.body.createdBy);
+
     const pdfBuffer = await generateInvoice(invoiceIds);
 
     if (!pdfBuffer) {
@@ -340,6 +362,9 @@ export const generateInvoiceList = async (req, res) => {
     res.contentType("application/pdf");
     res.send(pdfBuffer);
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
     console.error("generateInvoiceList error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }

@@ -1,4 +1,4 @@
-import sequelize from "../utils/db";
+import sequelize from "../utils/db.js";
 import { DataTypes } from "sequelize";
 
 const Templates = sequelize.define("templates", {

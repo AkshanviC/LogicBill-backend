@@ -1,4 +1,4 @@
-import sequelize from "../utils/db";
+import sequelize from "../utils/db.js";
 import { DataTypes } from "sequelize";
 
 const Roles = sequelize.define(
@@ -18,7 +18,7 @@ const Roles = sequelize.define(
     tableName: "roles",
     timestamps: true, // This enables createdAt and updatedAt automatically
     underscored: true,
-  }
+  },
 );
 
 export default Roles;

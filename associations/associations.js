@@ -7,6 +7,11 @@ import Drivers from "../models/drivers.js";
 import Clients from "../models/clients.js";
 import Address from "../models/address.js";
 import Bills from "../models/bills.js";
+import "../models/users.js";
+import "../models/roles.js";
+import "../models/templates.js";
+import "../models/driverTransportFirm.js";
+import "../models/trailerTransportFirm.js";
 
 Invoices.hasMany(InvoiceRows, { foreignKey: "invoiceId", as: "Rows" });
 
@@ -32,6 +37,7 @@ TransportFirm.hasMany(Invoices, {
 Address.belongsTo(Clients, { foreignKey: "clientId", as: "client" });
 
 Bills.hasMany(Invoices, { foreignKey: "billId" });
+
 Invoices.belongsTo(Bills, { foreignKey: "billId", as: "bills" });
 
 export { Invoices, TransportFirm, InvoiceHeaders, InvoiceRows, Address, Bills };

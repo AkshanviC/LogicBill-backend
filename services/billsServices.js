@@ -1,6 +1,22 @@
-import Bills from "../models/bills.js";
-import Invoices from "..//models/invoices.js";
+import { Bills, Invoices, InvoiceRows } from "../associations/associations.js";
 import sequelize from "../utils/db.js";
+
+const httpError = (status, message) => {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+};
+
+/**
+ * Total of one invoice row: amount + prorate + loading charge + CGST + SGST.
+ * Mirrors how the PDF summary sheet computes an invoice's amount.
+ */
+const rowTotal = (row) =>
+  (Number(row.amount) || 0) +
+  (Number(row.prorate) || 0) +
+  (Number(row.loadingCharge) || 0) +
+  (Number(row.cgst) || 0) +
+  (Number(row.sgst) || 0);
 
 /**
  * Creates a new bill and assigns selected invoices to it
@@ -8,6 +24,11 @@ import sequelize from "../utils/db.js";
  * @param {number} userId - ID of the user creating the bill
  */
 export const createBill = async (invoiceIds, userId) => {
+  const ids = [...new Set((invoiceIds || []).map(Number))];
+
+  if (ids.length === 0 || ids.some((id) => !Number.isInteger(id))) {
+    throw httpError(400, "invoiceIds must be a non-empty array of valid IDs");
+  }
   // Use a transaction so if linking invoices fails, the bill isn't created
   const transaction = await sequelize.transaction();
 
@@ -19,14 +40,41 @@ export const createBill = async (invoiceIds, userId) => {
     });
 
     if (invoices.length === 0) {
-      throw new Error("No valid invoices found to generate a bill.");
+      throw httpError(404, "One or more invoices were not found.");
     }
 
-    // 2. Sum up totals (Assumes invoice has an 'amount' or similar field, adjust accordingly)
-    const totalAmount = invoices.reduce(
-      (sum, inv) => sum + parseFloat(inv.amount || 0),
-      0,
-    );
+    // 2. Reuse the existing bill if these invoices are already billed together
+    const billed = invoices.filter((inv) => inv.billId);
+    if (billed.length > 0) {
+      const billIds = [...new Set(billed.map((inv) => inv.billId))];
+
+      if (billed.length === invoices.length && billIds.length === 1) {
+        const invoicesOnBill = await Invoices.count({
+          where: { billId: billIds[0] },
+          transaction,
+        });
+
+        if (invoicesOnBill === invoices.length) {
+          const existingBill = await Bills.findByPk(billIds[0], {
+            transaction,
+          });
+          await transaction.commit();
+          return existingBill;
+        }
+      }
+
+      throw httpError(
+        409,
+        `One or more invoices are already part of bill(s) ${billIds.join(", ")}.`,
+      );
+    }
+
+    // 3. Sum up totals from the invoice rows (invoices have no amount column)
+    const rows = await InvoiceRows.findAll({
+      where: { invoiceId: ids },
+      transaction,
+    });
+    const totalAmount = rows.reduce((sum, row) => sum + rowTotal(row), 0);
 
     // 3. Create the Bill record
     const newBill = await Bills.create(

@@ -45,8 +45,30 @@ export const getTrailers = async (req, res) => {
         .status(400)
         .json({ message: "Limit must be between 1 and 100" });
     }
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim().slice(0, 50)
+        : "";
 
-    const trailers = await fetchAllTrailers({ page: pageNum, limit: limitNum });
+    let transportFirmId;
+    if (
+      req.query.transportFirmId !== undefined &&
+      req.query.transportFirmId !== ""
+    ) {
+      transportFirmId = Number(req.query.transportFirmId);
+      if (!Number.isInteger(transportFirmId) || transportFirmId < 1) {
+        return res.status(400).json({ message: "Invalid transportFirmId" });
+      }
+    }
+
+    const trailers = await fetchAllTrailers({
+      page: pageNum,
+      limit: limitNum,
+      search,
+      transportFirmId,
+    });
+
+    // const trailers = await fetchAllTrailers({ page: pageNum, limit: limitNum });
     return res.status(200).json(trailers);
   } catch (error) {
     console.error("getTrailers error:", error);

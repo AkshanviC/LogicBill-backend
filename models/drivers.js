@@ -16,14 +16,6 @@ const Drivers = sequelize.define(
       type: DataTypes.TEXT,
       field: "phoneNumber",
     },
-    transportFirmId: {
-      type: DataTypes.STRING,
-      field: "transportFirmId",
-      references: {
-        model: "transportfirm",
-        key: "id",
-      },
-    },
   },
   {
     tableName: "drivers",
