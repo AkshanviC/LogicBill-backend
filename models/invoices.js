@@ -1,5 +1,7 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
+import pkg from "sequelize";
+
+const { DataTypes } = pkg;
 
 const Invoices = sequelize.define("invoices", {
   id: {
@@ -22,9 +24,6 @@ const Invoices = sequelize.define("invoices", {
       model: "templates",
       key: "id",
     },
-  },
-  date: {
-    type: DataTypes.DATE,
   },
   transportFirmId: {
     type: DataTypes.INTEGER,
@@ -93,9 +92,6 @@ const Invoices = sequelize.define("invoices", {
       model: "address",
       key: "id",
     },
-  },
-  others: {
-    type: DataTypes.STRING,
   },
   billId: {
     type: DataTypes.INTEGER,

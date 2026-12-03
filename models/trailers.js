@@ -1,6 +1,6 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
-
+import pkg from "sequelize";
+const {DataTypes}=pkg;
 const Trailers = sequelize.define(
   "trailers",
   {

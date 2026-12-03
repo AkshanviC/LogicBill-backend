@@ -1,6 +1,6 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
-
+import pkg from "sequelize";
+const {DataTypes}=pkg;
 const InvoiceHeaders = sequelize.define("invoiceheaders", {
   id: {
     type: DataTypes.INTEGER,

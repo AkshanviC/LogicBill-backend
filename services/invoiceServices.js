@@ -9,7 +9,9 @@ import {
 import Clients from "../models/clients.js";
 import Drivers from "../models/drivers.js";
 import Trailers from "../models/trailers.js";
-import { Op } from "sequelize";
+import pkg from 'sequelize';
+const { Op } = pkg;
+// import { Op } from "sequelize";
 import path from "path";
 import fs from "fs";
 

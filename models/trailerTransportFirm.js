@@ -1,7 +1,7 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
+import pkg from "sequelize";
 import Trailers from "./trailers.js";
-
+const {DataTypes}=pkg;
 /**
  * Join table: a trailer can belong to many transport firms,
  * and a transport firm can have many trailers.

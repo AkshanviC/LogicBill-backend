@@ -1,6 +1,6 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
-
+import pkg from "sequelize";
+const {DataTypes}=pkg;
 const Templates = sequelize.define("templates", {
   id: {
     type: DataTypes.INTEGER,

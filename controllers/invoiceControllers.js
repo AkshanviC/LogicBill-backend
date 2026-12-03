@@ -168,11 +168,6 @@ export const createInvoice = async (req, res) => {
         .status(400)
         .json({ message: "invoices and invoiceRows are required" });
     }
-    if (!invoices.createdBy || isNaN(parseInt(invoices.createdBy))) {
-      return res
-        .status(400)
-        .json({ message: "createdBy must be a valid user ID" });
-    }
     if (!invoices.templateId || isNaN(parseInt(invoices.templateId))) {
       return res
         .status(400)
@@ -189,7 +184,7 @@ export const createInvoice = async (req, res) => {
 
     const invoice = await sequelize.transaction(async (t) => {
       const created = await createNewInvoice(
-        { ...invoices, date: formattedDate },
+        { ...invoices, date: formattedDate, createdBy: req.user.id },
         { transaction: t },
       );
       const rowInput = invoiceRows.map(({ id, ...data }) => ({
@@ -321,7 +316,7 @@ export const generateInvoiceController = async (req, res) => {
     const clientId = Number(req.body.clientId);
 
     // Reuses the invoice's existing bill if it already has one
-    await createBill([parseInt(id)], req.body.createdBy);
+    await createBill([parseInt(id)], req.user.id);
 
     let pdfBuffer;
     if (PRABHA_CLIENT_IDS.includes(clientId)) {
@@ -350,7 +345,7 @@ export const generateInvoiceList = async (req, res) => {
     const { invoiceIds } = req.body;
 
     // Reuses the bill if these exact invoices are already billed together
-    await createBill(invoiceIds, req.body.createdBy);
+    await createBill(invoiceIds, req.user.id);
 
     const pdfBuffer = await generateInvoice(invoiceIds);
 

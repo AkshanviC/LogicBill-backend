@@ -1,9 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Users from "../models/users.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret_change_in_env";
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+import { JWT_EXPIRES_IN, JWT_SECRET } from "../utils/jwt.js";
 
 /**
  * Sign Up — creates a new user after checking for duplicate email/mobile.

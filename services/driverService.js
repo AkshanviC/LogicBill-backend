@@ -1,7 +1,9 @@
-import { Op } from "sequelize";
+// import { Op } from "sequelize";
 import sequelize from "../utils/db.js";
 import Drivers from "../models/drivers.js";
 import DriverTransportFirms from "../models/driverTransportFirm.js";
+import pkg from 'sequelize';
+const { Op } = pkg;
 
 const firmInclude = {
   model: DriverTransportFirms,

@@ -1,7 +1,7 @@
 import sequelize from "../utils/db.js";
-import { DataTypes } from "sequelize";
+import pkg from "sequelize";
 import Drivers from "./drivers.js";
-
+const {DataTypes}=pkg;
 /**
  * Join table: a driver can work for many transport firms,
  * and a transport firm can have many drivers.

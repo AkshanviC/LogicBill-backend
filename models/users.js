@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
-import { DataTypes } from "sequelize";
+import pkg from "sequelize";
 import sequelize from "../utils/db.js";
-
+const {DataTypes}=pkg;
 const Users = sequelize.define("users", {
   id: {
     type: DataTypes.INTEGER,
