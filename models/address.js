@@ -1,6 +1,6 @@
 import sequelize from "../utils/db.js";
 import pkg from "sequelize";
-const {DataTypes}=pkg;
+const { DataTypes } = pkg;
 
 const Address = sequelize.define(
   "address",
@@ -23,6 +23,12 @@ const Address = sequelize.define(
         key: "id",
       },
     },
+    fromFullAddress: { type: DataTypes.TEXT },
+    toFullAddress: { type: DataTypes.TEXT },
+    gstin: { type: DataTypes.STRING(15) },
+    State: { type: DataTypes.STRING(100) },
+    code: { type: DataTypes.STRING(10) },
+    isActive: {type: DataTypes.BOOLEAN, defaultValue: true}
   },
   {
     tableName: "address",
