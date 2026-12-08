@@ -5,14 +5,14 @@ import { signinLimiter, signupLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
-router.post("/signup", signinLimiter, signUp);
-router.get("/me", verifyToken, me);
 router.post(
-  "/signin",
+  "/signup",
   verifyToken,
   requireRole(ROLES.ADMIN),
   signupLimiter,
-  signIn,
+  signUp,
 );
+router.get("/me", verifyToken, me);
+router.post("/signin", signinLimiter, signIn);
 
 export default router;

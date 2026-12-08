@@ -1,22 +1,17 @@
 import { Address } from "../associations/associations.js";
 
+const PROTECTED_FIELDS = ["id", "isActive", "created_at", "updated_at"];
+
+export const getAllAddresses = async ({ clientId }) => {
+  const where = { isActive: true };
+  if (clientId) where.clientId = clientId;
+  return Address.findAll({ where, order: [["id", "DESC"]] });
+};
+
 export const createAddress = async (addressData) => {
   try {
     const address = await Address.create(addressData);
     return address;
-  } catch (error) {
-    throw error;
-  }
-};
-
-export const getAllAddresses = async ({ clientId }) => {
-  try {
-    let whereClause = {};
-    if (clientId) {
-      whereClause.clientId = clientId;
-    }
-    const addresses = await Address.findAll({ where: whereClause });
-    return addresses;
   } catch (error) {
     throw error;
   }

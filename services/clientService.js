@@ -1,5 +1,5 @@
 import Clients from "../models/clients.js";
-
+import { Op } from "sequelize";
 /**
  * Fetch all clients with pagination
  * @param {Object} options - { page, limit }
@@ -7,10 +7,20 @@ import Clients from "../models/clients.js";
  */
 export const fetchAllClients = async ({ page = 1, limit = 10 }) => {
   const offset = (page - 1) * limit;
+  const where = search
+    ? {
+        [Op.or]: [
+          { name: { [Op.like]: `%${search}%` } },
+          { displayName: { [Op.like]: `%${search}%` } },
+          { gstNo: { [Op.like]: `%${search}%` } },
+        ],
+      }
+    : {};
 
   const { count, rows } = await Clients.findAndCountAll({
     limit,
     offset,
+    where,
     order: [["createdAt", "DESC"]],
   });
 

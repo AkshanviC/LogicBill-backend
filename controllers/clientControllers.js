@@ -12,7 +12,7 @@ import {
  */
 export const getClients = async (req, res) => {
   try {
-    const { page = 1, limit = 10 } = req.query;
+    const { page = 1, limit = 10, search = "" } = req.query;
 
     const pageNum = parseInt(page);
     const limitNum = parseInt(limit);
@@ -26,7 +26,7 @@ export const getClients = async (req, res) => {
         .json({ message: "Limit must be between 1 and 100" });
     }
 
-    const clients = await fetchAllClients({ page: pageNum, limit: limitNum });
+    const clients = await fetchAllClients({ page: pageNum, limit: limitNum, search: String(search).trim() });
     return res.status(200).json(clients);
   } catch (error) {
     console.error("getClients error:", error);
@@ -65,15 +65,10 @@ export const getClientById = async (req, res) => {
  */
 export const createClient = async (req, res) => {
   try {
-    const { name } = req.body;
+    const { data, error } = pickClientFields(req.body, { partial: false });
+    if (error) return res.status(400).json({ message: error });
 
-    if (!name || typeof name !== "string" || name.trim() === "") {
-      return res
-        .status(400)
-        .json({ message: "name is required and must be a non-empty string" });
-    }
-
-    const client = await createNewClient({ name: name.trim() });
+    const client = await createNewClient(data);
     return res.status(201).json(client);
   } catch (error) {
     console.error("createClient error:", error);
@@ -87,26 +82,10 @@ export const createClient = async (req, res) => {
  */
 export const updateClient = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    if (!id || isNaN(parseInt(id))) {
-      return res.status(400).json({ message: "Invalid client ID" });
-    }
-
-    const { name } = req.body;
-
-    if (
-      name !== undefined &&
-      (typeof name !== "string" || name.trim() === "")
-    ) {
-      return res
-        .status(400)
-        .json({ message: "name must be a non-empty string" });
-    }
-
-    const updatedClient = await updateClientById(parseInt(id), {
-      ...(name !== undefined && { name: name.trim() }),
-    });
+    const { data, error } = pickClientFields(req.body, { partial: true });
+    if (error) return res.status(400).json({ message: error });
+    if (!Object.keys(data).length) return res.status(400).json({ message: "No valid fields provided to update" });
+    const updatedClient = await updateClientById(parseInt(id), data);
 
     if (!updatedClient) {
       return res.status(404).json({ message: "Client not found" });
@@ -139,6 +118,9 @@ export const deleteClient = async (req, res) => {
 
     return res.status(200).json({ message: "Client deleted successfully" });
   } catch (error) {
+    if (error.name === "SequelizeForeignKeyConstraintError") {
+      return res.status(409).json({ message: "This client is linked to addresses or invoices and can't be deleted" });
+    }
     console.error("deleteClient error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
