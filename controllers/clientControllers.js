@@ -25,12 +25,11 @@ export const getClients = async (req, res) => {
         .status(400)
         .json({ message: "Limit must be between 1 and 100" });
     }
-
     const clients = await fetchAllClients({ page: pageNum, limit: limitNum, search: String(search).trim() });
     return res.status(200).json(clients);
   } catch (error) {
     console.error("getClients error:", error);
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Internal server error", error: error });
   }
 };
 

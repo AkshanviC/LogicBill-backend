@@ -5,7 +5,7 @@ import { Op } from "sequelize";
  * @param {Object} options - { page, limit }
  * @returns {Object} - { data, total, page, limit, totalPages }
  */
-export const fetchAllClients = async ({ page = 1, limit = 10 }) => {
+export const fetchAllClients = async ({ page = 1, limit = 10, search="" }) => {
   const offset = (page - 1) * limit;
   const where = search
     ? {
