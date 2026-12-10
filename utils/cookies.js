@@ -7,7 +7,9 @@ const isProd = process.env.NODE_ENV === "production";
 // SameSite must be "none" (requires secure: true). Same-site (e.g. app.x.com + api.x.com) can stay "lax".
 const baseOptions = {
   httpOnly: true,
-  secure: isProd,
+  secure: process.env.COOKIE_SECURE
+    ? process.env.COOKIE_SECURE === "true"
+    : isProd,
   sameSite: process.env.COOKIE_SAMESITE || "lax",
   path: "/",
 };
