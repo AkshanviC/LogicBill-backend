@@ -642,7 +642,7 @@ export async function generateInvoice(idOrIds, outputPath, meta = {}) {
 //     .sgstRate                {number}   percentage, e.g. 9 for 9%
 // ---------------------------------------------------------------------------
 function buildPrabhaInvoiceHtml(invoice) {
-  console.log(invoice.Rows[0], "rows");
+  const address=invoice.address;
   const row = invoice.Rows[0];
   // ── Constants ──────────────────────────────────────────────────────────────
   const STATE = "Tamil Nadu";
@@ -740,10 +740,10 @@ body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background:
   <div class="party-grid">
     <div>
       <div class="party-label">Bill to Party</div>
-      <div><strong>Name:</strong> ${billTo.name || "—"}</div>
-      <div><strong>Address:</strong> ${billTo.address || "—"}</div>
-      <div><strong>GSTIN:</strong> ${billTo.gstin || "—"}</div>
-      <div><strong>State:</strong> ${billTo.state || "—"} &nbsp; Code: ${billTo.stateCode || "—"}</div>
+      <div><strong>Name:</strong> ${billTo.name || address?.from ||"—"}</div>
+      <div><strong>Address:</strong> ${billTo.address || address?.fromFullAddress || "—"}</div>
+      <div><strong>GSTIN:</strong> ${billTo.gstin || address?.gstin ||"—"}</div>
+      <div><strong>State:</strong> ${billTo.state || address?.State || "—"} &nbsp; Code: ${billTo.stateCode || "—"}</div>
     </div>
     <div>
       <div class="party-label">Service to Party</div>
