@@ -48,7 +48,7 @@ export const createBill = async (invoiceIds, userId) => {
     if (billed.length > 0) {
       const billIds = [...new Set(billed.map((inv) => inv.billId))];
 
-      if (billed.length === invoices.length && billIds.length === 1) {
+      //if (billed.length === invoices.length && billIds.length === 1) {
         const invoicesOnBill = await Invoices.count({
           where: { billId: billIds[0] },
           transaction,
@@ -61,12 +61,12 @@ export const createBill = async (invoiceIds, userId) => {
           await transaction.commit();
           return existingBill;
         }
-      }
+      //}
 
-      throw httpError(
-        409,
-        `One or more invoices are already part of bill(s) ${billIds.join(", ")}.`,
-      );
+      // throw httpError(
+      //   409,
+      //   `One or more invoices are already part of bill(s) ${billIds.join(", ")}.`,
+      // );
     }
 
     // 3. Sum up totals from the invoice rows (invoices have no amount column)

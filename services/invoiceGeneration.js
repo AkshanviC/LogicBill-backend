@@ -433,13 +433,13 @@ function buildSummarySheetHtml(invoiceList, meta = {}) {
     .join("\n");
 
   return `
-  <div class="invoice summary-sheet">
+  <div class="invoice-summary summary-sheet">
     <div class="summary-header">
       <div class="company-name">${firmName}</div>
       <div class="summary-title">Consolidated Invoice Summary</div>
       <div class="summary-subtitle">${invoiceList.length} trip(s) &nbsp;|&nbsp; Generated: ${formatDate(new Date())} &nbsp;|&nbsp; bill No: ${bills}</div>
     </div>
-    <table class="items-table summary-table">
+    <table class="items-table">
       <thead>
         <tr>
           <th class="serialNo">S.No</th>
@@ -478,7 +478,8 @@ function wrapInDocument(bodyContent, title = "Invoice") {
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background: #fff; padding: 20px; margin-top: 150px; }
-.invoice { max-width: 860px; margin: auto; border: 1px solid #999; padding: 0; }
+.invoice { max-width: 860px; margin: auto; border: 1px solid #999; padding: 0;}
+.invoice-summary { page-break-before: always; }
 .invoice + .invoice { page-break-before: always; }
 .invoice-meta { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #ccc; }
 .to-block { flex: 1; }
@@ -498,14 +499,14 @@ body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background:
 .items-table td.center { text-align: center; }
 .total-row td { font-weight: bold; background: #f9f9f9; }
 .signature { display: flex; justify-content: flex-end; padding: 20px 16px 10px; font-size: 11px; text-align: center; }
-.summary-sheet { border: 1px solid #999;  margin-top: 200px; }
-.summary-header { padding: 16px; border-bottom: 1px solid #ccc; text-align: center; }
+.summary-header { padding: 16px; text-align: center; }
 .company-name { font-size: 18px; font-weight: bold; letter-spacing: 1px; }
 .summary-title { font-size: 14px; font-weight: bold; margin-top: 6px; }
 .summary-subtitle { font-size: 11px; color: #555; margin-top: 4px; }
 .summary-table th { white-space: nowrap; }
 .summary-table { table-layout: fixed; width: 100%; }
 .summary-table td, .summary-table th { word-wrap: break-word; overflow-wrap: break-word; }
+.serialNo { max-width: 30px }
 </style>
 </head>
 <body>
@@ -642,7 +643,7 @@ export async function generateInvoice(idOrIds, outputPath, meta = {}) {
 //     .sgstRate                {number}   percentage, e.g. 9 for 9%
 // ---------------------------------------------------------------------------
 function buildPrabhaInvoiceHtml(invoice) {
-  const address=invoice.address;
+  const address = invoice.address;
   const row = invoice.Rows[0];
   // ── Constants ──────────────────────────────────────────────────────────────
   const STATE = "Tamil Nadu";
@@ -714,7 +715,7 @@ body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background:
 .summary-table td:last-child { font-weight: bold; text-align: right; }
 .total-words { padding: 6px 16px; font-size: 11px; border-top: 1px solid #ccc; }
 .signature { display: flex; justify-content: flex-end; padding: 20px 16px 10px; font-size: 11px; text-align: center; }
-.serialNo { max-width: 30px }
+.serialNo { max-width: 0px }
 </style>
 </head>
 <body>
@@ -740,9 +741,9 @@ body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background:
   <div class="party-grid">
     <div>
       <div class="party-label">Bill to Party</div>
-      <div><strong>Name:</strong> ${billTo.name || address?.from ||"—"}</div>
+      <div><strong>Name:</strong> ${billTo.name || address?.from || "—"}</div>
       <div><strong>Address:</strong> ${billTo.address || address?.fromFullAddress || "—"}</div>
-      <div><strong>GSTIN:</strong> ${billTo.gstin || address?.gstin ||"—"}</div>
+      <div><strong>GSTIN:</strong> ${billTo.gstin || address?.gstin || "—"}</div>
       <div><strong>State:</strong> ${billTo.state || address?.State || "—"} &nbsp; Code: ${billTo.stateCode || "—"}</div>
     </div>
     <div>
