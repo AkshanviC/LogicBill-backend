@@ -2,10 +2,11 @@ import {
   fetchAllInvoices,
   fetchInvoiceById,
   createNewInvoice,
-  updateInvoiceById,
   deleteInvoiceById,
   createNewInvoiceRows,
   generateInvoicePDF,
+  updateInvoiceWithRows,
+  fetchInvoiceWithRelations
 } from "../services/invoiceServices.js";
 import {
   generateInvoice,
@@ -89,76 +90,6 @@ export const getInvoiceById = async (req, res) => {
   }
 };
 
-/**
- * POST /invoices
- * Create a new invoice (with its rows) in a single transaction
- */
-// export const createInvoice = async (req, res) => {
-//   // ── 1. Validate BEFORE opening a transaction ─────────────────────────────
-//   const { invoices, invoiceRows } = req.body ?? {};
-
-//   if (!invoices || typeof invoices !== "object") {
-//     return res.status(400).json({ message: "invoices is required" });
-//   }
-//   if (!Array.isArray(invoiceRows)) {
-//     return res.status(400).json({ message: "invoiceRows must be an array" });
-//   }
-//   if (!invoices.createdBy || isNaN(parseInt(invoices.createdBy))) {
-//     return res
-//       .status(400)
-//       .json({ message: "createdBy must be a valid user ID" });
-//   }
-//   if (!invoices.templateId || isNaN(parseInt(invoices.templateId))) {
-//     return res
-//       .status(400)
-//       .json({ message: "templateId must be a valid template ID" });
-//   }
-
-//   let formattedDate;
-//   if (!invoices.date) {
-//     formattedDate = new Date().toISOString().split("T")[0]; // default: today (YYYY-MM-DD)
-//   } else {
-//     if (!/^\d{2}-\d{2}-\d{4}$/.test(invoices.date)) {
-//       return res
-//         .status(400)
-//         .json({ message: "date must be in DD-MM-YYYY format" });
-//     }
-//     const [day, month, year] = invoices.date.split("-");
-//     formattedDate = `${year}-${month}-${day}`;
-//   }
-
-//   // ── 2. Create invoice + rows atomically ──────────────────────────────────
-//   let t;
-//   try {
-//     t = await sequelize.transaction();
-
-//     const invoice = await createNewInvoice(
-//       { ...invoices, date: formattedDate },
-//       { transaction: t },
-//     );
-
-//     const rowInput = invoiceRows.map(({ id, ...data }) => ({
-//       ...data,
-//       invoiceId: invoice.id,
-//     }));
-
-//     await createNewInvoiceRows(rowInput, { transaction: t });
-
-//     await t.commit();
-//     return res.status(201).json(invoice);
-//   } catch (error) {
-//     if (t) {
-//       try {
-//         await t.rollback();
-//       } catch (rollbackError) {
-//         console.error("createInvoice rollback error:", rollbackError);
-//       }
-//     }
-//     console.error("createInvoice error:", error);
-//     return res.status(500).json({ message: "Internal server error" });
-//   }
-// };
-
 export const createInvoice = async (req, res) => {
   try {
     const { invoices, invoiceRows } = req.body;
@@ -205,80 +136,80 @@ export const createInvoice = async (req, res) => {
  * PUT /invoices/:id
  * Update an existing invoice by ID
  */
-export const updateInvoice = async (req, res) => {
-  try {
-    const { id } = req.params;
+// export const updateInvoice = async (req, res) => {
+//   try {
+//     const { id } = req.params;
 
-    if (!id || isNaN(parseInt(id))) {
-      return res.status(400).json({ message: "Invalid invoice ID" });
-    }
+//     if (!id || isNaN(parseInt(id))) {
+//       return res.status(400).json({ message: "Invalid invoice ID" });
+//     }
 
-    const {
-      templateDetails,
-      createdBy,
-      templateId,
-      fromAddress,
-      toAddress,
-      trailerNo,
-      lrNo,
-      invoiceNo,
-      docNo,
-      shipmentNo,
-      others,
-      weigth,
-      trailers,
-      rate,
-      amount,
-      prorate,
-      loadingCharge,
-      cgst,
-      sgst,
-    } = req.body;
+//     const {
+//       templateDetails,
+//       createdBy,
+//       templateId,
+//       fromAddress,
+//       toAddress,
+//       trailerNo,
+//       lrNo,
+//       invoiceNo,
+//       docNo,
+//       shipmentNo,
+//       others,
+//       weigth,
+//       trailers,
+//       rate,
+//       amount,
+//       prorate,
+//       loadingCharge,
+//       cgst,
+//       sgst,
+//     } = req.body;
 
-    // Optional field type validations (only validate if provided)
-    if (createdBy !== undefined && isNaN(parseInt(createdBy))) {
-      return res
-        .status(400)
-        .json({ message: "createdBy must be a valid user ID" });
-    }
-    if (templateId !== undefined && isNaN(parseInt(templateId))) {
-      return res
-        .status(400)
-        .json({ message: "templateId must be a valid template ID" });
-    }
+//     // Optional field type validations (only validate if provided)
+//     if (createdBy !== undefined && isNaN(parseInt(createdBy))) {
+//       return res
+//         .status(400)
+//         .json({ message: "createdBy must be a valid user ID" });
+//     }
+//     if (templateId !== undefined && isNaN(parseInt(templateId))) {
+//       return res
+//         .status(400)
+//         .json({ message: "templateId must be a valid template ID" });
+//     }
 
-    const updatedInvoice = await updateInvoiceById(parseInt(id), {
-      templateDetails,
-      createdBy,
-      templateId,
-      fromAddress,
-      toAddress,
-      trailerNo,
-      lrNo,
-      invoiceNo,
-      docNo,
-      shipmentNo,
-      others,
-      weigth,
-      trailers,
-      rate,
-      amount,
-      prorate,
-      loadingCharge,
-      cgst,
-      sgst,
-    });
+//     const updatedInvoice = await updateInvoiceById(parseInt(id), {
+//       templateDetails,
+//       createdBy,
+//       templateId,
+//       fromAddress,
+//       toAddress,
+//       trailerNo,
+//       lrNo,
+//       invoiceNo,
+//       docNo,
+//       shipmentNo,
+//       others,
+//       weigth,
+//       trailers,
+//       rate,
+//       amount,
+//       prorate,
+//       loadingCharge,
+//       cgst,
+//       sgst,
+//     });
 
-    if (!updatedInvoice) {
-      return res.status(404).json({ message: "Invoice not found" });
-    }
+//     if (!updatedInvoice) {
+//       return res.status(404).json({ message: "Invoice not found" });
+//     }
 
-    return res.status(200).json(updatedInvoice);
-  } catch (error) {
-    console.error("updateInvoice error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
-};
+//     return res.status(200).json(updatedInvoice);
+//   } catch (error) {
+//     console.error("updateInvoice error:", error);
+//     return res.status(500).json({ message: "Internal server error" });
+//   }
+// };
 
 /**
  * DELETE /invoices/:id
@@ -361,6 +292,77 @@ export const generateInvoiceList = async (req, res) => {
       return res.status(error.status).json({ message: error.message });
     }
     console.error("generateInvoiceList error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// fields an edit may change (createdBy, billId and templateId are never taken from the client)
+const INVOICE_UPDATE_FIELDS = [
+  "transportFirmId", "sac", "date", "billNo", "pono", "vendorCode", "gstno", "pan",
+  "trailerId", "driverId", "diesel", "driverBeta", "advance", "clientId",
+  "ewayBillNo", "addressId", "others",
+];
+const INVOICE_ID_FIELDS = ["transportFirmId", "trailerId", "driverId", "clientId", "addressId"];
+
+// accepts YYYY-MM-DD (date input) or DD-MM-YYYY (create form)
+const parseDate = (value) => {
+  const s = String(value).trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(s);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+};
+
+export const updateInvoice = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid invoice ID" });
+
+    const { invoices = {}, invoiceRows } = req.body ?? {};
+    if (typeof invoices !== "object" || invoices === null) {
+      return res.status(400).json({ message: "invoices must be an object" });
+    }
+    if (invoiceRows !== undefined && (!Array.isArray(invoiceRows) || invoiceRows.length === 0)) {
+      return res.status(400).json({ message: "invoiceRows must be a non-empty array" });
+    }
+
+    const headerData = {};
+    for (const f of INVOICE_UPDATE_FIELDS) {
+      if (invoices[f] !== undefined) headerData[f] = invoices[f] === "" ? null : invoices[f];
+    }
+
+    for (const f of INVOICE_ID_FIELDS) {
+      if (headerData[f] != null) {
+        const n = parseInt(headerData[f]);
+        if (isNaN(n)) return res.status(400).json({ message: `${f} must be a valid ID` });
+        headerData[f] = n;
+      }
+    }
+
+    if (headerData.date !== undefined) {
+      const d = parseDate(headerData.date);
+      if (!d) return res.status(400).json({ message: "date must be YYYY-MM-DD or DD-MM-YYYY" });
+      headerData.date = d;
+    }
+
+    if (headerData.clientId != null) {
+      headerData.templateId = PRABHA_CLIENT_IDS.includes(headerData.clientId) ? 2 : 1;
+    }
+
+    const updated = await updateInvoiceWithRows(id, headerData, invoiceRows);
+    if (!updated) return res.status(404).json({ message: "Invoice not found" });
+
+    return res.status(200).json(await fetchInvoiceWithRelations(id));
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    if (error.name === "SequelizeForeignKeyConstraintError") {
+      return res.status(400).json({ message: "Driver, trailer, client or address does not exist" });
+    }
+    if (error.name === "SequelizeValidationError") {
+      return res.status(400).json({ message: "Validation failed", errors: error.errors.map((e) => e.message) });
+    }
+    console.error("updateInvoice error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };

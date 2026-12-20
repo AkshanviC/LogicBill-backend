@@ -11,9 +11,7 @@ import Drivers from "../models/drivers.js";
 import Trailers from "../models/trailers.js";
 import pkg from 'sequelize';
 const { Op } = pkg;
-// import { Op } from "sequelize";
-import path from "path";
-import fs from "fs";
+import sequelize from "../utils/db.js";
 
 /**
  * Fetch all invoices with pagination
@@ -312,7 +310,7 @@ function buildInvoiceHtml(invoice, rows, meta = {}) {
   const clientAddr = invoice.client.address || "";
   const clientGst = invoice.client.gstNo || "";
   const isBillOfSupply = meta.isBillOfSupply || false;
-  console.log(invoice, "invoice");
+  // console.log(invoice, "invoice");
   // ── Invoice meta rows (right side) ───────────────────────────────────────
   const metaRows = [
     metaRow("SAC", invoice.sac),
@@ -366,8 +364,8 @@ function buildInvoiceHtml(invoice, rows, meta = {}) {
     if (hasValue(row.shipmentNo))
       particulars += `<br>Shipment No: ${row.shipmentNo}`;
     if (hasValue(row.others)) particulars += `<br>${row.others}`;
-
-    const rowAmount = Number(row.amount) || 0;
+    console.log(Number(row.rate) * Number(row.trailers), Number(row.rate),Number(row.trailers),"Number rate")
+    const rowAmount = Number(row.amount) || Number(row.rate) * Number(row.trailers) || 0;
     grandTotal += rowAmount;
 
     const colspan =
@@ -410,28 +408,29 @@ function buildInvoiceHtml(invoice, rows, meta = {}) {
     // GST rows (per-row; e.g. VMI pattern)
     const cgst = Number(row.cgst) || 0;
     const sgst = Number(row.sgst) || 0;
+    console.log("cgst",cgst,sgst)
     if (cgst || sgst) {
-      const taxTotal = cgst + sgst;
-      grandTotal += taxTotal;
-
+      let withTax = (Number(rowAmount)/100) * cgst + (Number(rowAmount)/100) * sgst; 
+      grandTotal += withTax;
+      console.log("grand total", grandTotal, withTax, typeof rowAmount, (cgst / rowAmount) * 100, (sgst / rowAmount) * 100)
       if (cgst) {
         const cgstPct =
-          rowAmount > 0 ? Math.round((cgst / rowAmount) * 100) : 9;
+          rowAmount > 0 ? Math.round((rowAmount/100) * cgst) : 9;
         tbodyRows += `<tr>
           <td></td>
-          <td>OUTPUT CGST ${cgstPct}% — Rs. ${formatIndianCurrency(cgst)}</td>
+          <td>OUTPUT CGST ${cgst}% — Rs. ${formatIndianCurrency(cgstPct)}</td>
           ${showWeight ? `<td></td>` : ""}
           ${showTrailers ? `<td></td>` : ""}
           ${showRate ? `<td></td>` : ""}
-          <td class="num">${formatIndianCurrency(taxTotal)}</td>
+          <td class="num">${formatIndianCurrency(withTax)}</td>
         </tr>`;
       }
       if (sgst) {
         const sgstPct =
-          rowAmount > 0 ? Math.round((sgst / rowAmount) * 100) : 9;
+          rowAmount > 0 ? Math.round((rowAmount/100) * sgst) : 9;
         tbodyRows += `<tr>
           <td></td>
-          <td>OUTPUT SGST ${sgstPct}% — Rs. ${formatIndianCurrency(sgst)}</td>
+          <td>OUTPUT SGST ${sgst}% — Rs. ${formatIndianCurrency(sgstPct)}</td>
           ${showWeight ? `<td></td>` : ""}
           ${showTrailers ? `<td></td>` : ""}
           ${showRate ? `<td></td>` : ""}
@@ -646,3 +645,87 @@ export async function generateBulkInvoicePDFs(items, { concurrency = 5 } = {}) {
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
+const ROW_FIELDS = [
+  "fromAddress", "toAddress", "trailerNo", "lrNo", "invoiceNo", "docNo",
+  "shipmentNo", "others", "weight", "trailers", "rate", "amount", "prorate",
+  "loadingCharge", "cgst", "sgst", "fromToId", "hsn", "uom", "noOfLoads",
+  "discount", "cgstRate", "sgstRate", "productDescription",
+];
+const ROW_NUMERIC = new Set([
+  "weight", "trailers", "rate", "amount", "prorate", "loadingCharge", "cgst",
+  "sgst", "fromToId", "noOfLoads", "discount", "cgstRate", "sgstRate",
+]);
+
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
+
+const cleanRow = (row) => {
+  const out = {};
+  for (const f of ROW_FIELDS) {
+    let v = row[f];
+    if (v === undefined) continue;
+    if (ROW_NUMERIC.has(f)) {
+      if (v === "" || v === null) v = null;
+      else {
+        v = Number(v);
+        if (!Number.isFinite(v)) throw badRequest(`${f} must be a number`);
+      }
+    } else if (v === "") v = null;
+    out[f] = v;
+  }
+  return out;
+};
+
+/**
+ * Update an invoice's header fields and sync its rows in ONE transaction.
+ * Rows with an id that belongs to this invoice are updated, rows without one
+ * are created, and existing rows missing from the payload are deleted.
+ * Returns false if the invoice doesn't exist.
+ */
+export const updateInvoiceWithRows = async (id, headerData, rows) =>
+  sequelize.transaction(async (t) => {
+    const invoice = await Invoices.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!invoice) return false;
+
+    // Row fields differ between the standard and Prabha templates, so don't allow switching.
+    if (headerData.templateId && headerData.templateId !== invoice.templateId) {
+      throw badRequest("Changing the client to one that uses a different invoice template isn't supported");
+    }
+
+    if (Object.keys(headerData).length) {
+      await invoice.update(headerData, { transaction: t });
+    }
+
+    if (rows) {
+      const existing = await InvoiceRows.findAll({ where: { invoiceId: id }, transaction: t });
+      const existingIds = new Set(existing.map((r) => r.id));
+      const keep = new Set();
+
+      for (const row of rows) {
+        const data = cleanRow(row);
+        if (row.id && existingIds.has(row.id)) {
+          await InvoiceRows.update(data, { where: { id: row.id, invoiceId: id }, transaction: t });
+          keep.add(row.id);
+        } else {
+          await InvoiceRows.create({ ...data, invoiceId: id }, { transaction: t });
+        }
+      }
+
+      const removeIds = [...existingIds].filter((rid) => !keep.has(rid));
+      if (removeIds.length) {
+        await InvoiceRows.destroy({ where: { id: removeIds, invoiceId: id }, transaction: t });
+      }
+    }
+    return true;
+  });
+
+/** Same shape as one item of the list endpoint, so the UI can swap the row in place. */
+export const fetchInvoiceWithRelations = async (id) =>
+  Invoices.findByPk(id, {
+    include: [
+      { model: InvoiceRows, as: "Rows" },
+      { model: Drivers, as: "driver" },
+      { model: Trailers, as: "trailer" },
+      { model: Clients, as: "client" },
+      { model: Address, as: "address" },
+    ],
+  });

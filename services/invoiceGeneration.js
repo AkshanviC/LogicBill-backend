@@ -170,8 +170,8 @@ function buildInvoiceHtml(invoice, rows, meta = {}) {
     if (hasValue(row.shipmentNo))
       particulars += `<br>Shipment No: ${row.shipmentNo}`;
     if (hasValue(row.others)) particulars += `<br>${row.others}`;
-
-    const rowAmount = Number(row.amount) || 0;
+    console.log(Number(row.rate) * Number(row.trailers), Number(row.rate), Number(row.rate) * Number(row.trailers),"Number rate")
+    const rowAmount = Number(row.amount) || Number(row.rate) * Number(row.trailers) || 0;
     grandTotal += rowAmount;
 
     tbodyRows += `<tr>
@@ -204,8 +204,8 @@ function buildInvoiceHtml(invoice, rows, meta = {}) {
     const cgst = Number(row.cgst) || 0;
     const sgst = Number(row.sgst) || 0;
     if (cgst || sgst) {
-      const taxTotal = cgst + sgst;
-      grandTotal += taxTotal;
+      let withTax = (Number(row.amount)/100) * cgst + (Number(row.amount)/100) * sgst; 
+      grandTotal += withTax;
       if (cgst) {
         const cgstPct =
           rowAmount > 0 ? Math.round((cgst / rowAmount) * 100) : 9;
@@ -499,7 +499,8 @@ body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background:
 .items-table td.center { text-align: center; }
 .total-row td { font-weight: bold; background: #f9f9f9; }
 .signature { display: flex; justify-content: flex-end; padding: 20px 16px 10px; font-size: 11px; text-align: center; }
-.summary-header { padding: 16px; text-align: center; }
+.summary-header { padding: 16px; 
+text-align: center; }
 .company-name { font-size: 18px; font-weight: bold; letter-spacing: 1px; }
 .summary-title { font-size: 14px; font-weight: bold; margin-top: 6px; }
 .summary-subtitle { font-size: 11px; color: #555; margin-top: 4px; }
